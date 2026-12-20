@@ -74,6 +74,14 @@
             border-color: var(--primary-color);
         }
 
+        .particulars-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: auto;
+            text-decoration: none;
+        }
+
         .invoice-header {
             display: flex;
             justify-content: space-between;
@@ -509,6 +517,10 @@
                 border-radius: 8px;
             }
 
+            .year-btn.particulars-btn {
+                flex-basis: 100%;
+            }
+
             .invoice-header {
                 padding-bottom: 12px;
                 margin-bottom: 14px;
@@ -604,6 +616,7 @@
 
 <div class="invoice-card">
     <div class="year-selector">
+        <a class="year-btn particulars-btn" href="https://72-saxon-drive-particulars.mavrommatis.workers.dev/">Property particulars</a>
         <button id="year-2023-btn" class="year-btn" onclick="filterYear(2023)">2023</button>
         <button id="year-2024-btn" class="year-btn" onclick="filterYear(2024)">2024</button>
         <button id="year-2025-btn" class="year-btn" onclick="filterYear(2025)">2025</button>
