@@ -78,13 +78,41 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 12px;
             margin-right: auto;
+            padding: 8px 18px 8px 8px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(26, 54, 93, 0.25);
             text-decoration: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .particulars-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(26, 54, 93, 0.35);
+        }
+        .particulars-btn .pb-icon {
+            display: flex;
+            padding: 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .particulars-btn .pb-title {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .particulars-btn .pb-sub {
+            display: block;
+            font-size: 0.78rem;
+            opacity: 0.85;
         }
 
-        .particulars-btn svg {
-            flex-shrink: 0;
+        .year-selector {
+            align-items: center;
         }
 
         .invoice-header {
@@ -522,7 +550,7 @@
                 border-radius: 8px;
             }
 
-            .year-btn.particulars-btn {
+            .particulars-btn {
                 flex-basis: 100%;
             }
 
@@ -621,9 +649,12 @@
 
 <div class="invoice-card">
     <div class="year-selector">
-        <a class="year-btn particulars-btn" href="https://72-saxon-drive-particulars.mavrommatis.workers.dev/">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M7.5 12.5 12 9l4.5 3.5"/><path d="M9 11.5V15h6v-3.5"/><path d="M8 18.5h8"/></svg>
-            Property particulars
+        <a class="particulars-btn" href="https://72-saxon-drive-particulars.mavrommatis.workers.dev/">
+            <span class="pb-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M7.5 12.5 12 9l4.5 3.5"/><path d="M9 11.5V15h6v-3.5"/><path d="M8 18.5h8"/></svg></span>
+            <span>
+                <span class="pb-title">Property particulars</span>
+                <span class="pb-sub">72 Saxon Drive, W3</span>
+            </span>
         </a>
         <button id="year-2023-btn" class="year-btn" onclick="filterYear(2023)">2023</button>
         <button id="year-2024-btn" class="year-btn" onclick="filterYear(2024)">2024</button>
@@ -841,7 +872,7 @@
     }
 
     function buildInvoiceHtml(key, year, monthName, data) {
-        const installments = extractInstallments(data);
+        hideInstallmentNotes(data);
         let rowsHtml = '';
         data.categories.forEach(cat => {
             rowsHtml += `
@@ -864,7 +895,7 @@
         return `
             <div class="invoice-header">
                 <h1>${monthName} ${year}</h1>
-                ${installmentsWidgetHtml(installments)}
+                ${installmentsWidgetHtml(currentInstallments())}
             </div>
             <div id="${key}-client-info" class="client-info-block"></div>
             <div class="table-wrapper">
@@ -895,33 +926,30 @@
             <div id="${key}-bank-info" class="bank-info-block"></div>`;
     }
 
-    // Pulls the "REMAINING INSTALLMENTS / Final: … / Payments: …, Balance: …" notes
-    // out of the table and returns them as one object for the countdown widget.
-    const MONTHS_SHORT = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-    function extractInstallments(data) {
-        let found = false, finalText = '', finalDate = null, payments = '', balance = '';
+    // Boiler installments: one £41.48 payment a month, the last on 25 Jan 2032
+    // (61 payments, £2,530.28 remaining as of the December 2026 invoice).
+    const BOILER = {
+        monthly: 41.48,
+        finalDate: Date.UTC(2032, 0, 25),   // midnight UK time (GMT in winter)
+        finalText: '25 Jan 2032'
+    };
+
+    function currentInstallments() {
+        const now = new Date();
+        const left = Math.max(0, (2032 * 12) - (now.getFullYear() * 12 + now.getMonth()));
+        const balance = '£' + (left * BOILER.monthly).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return { finalText: BOILER.finalText, finalDate: BOILER.finalDate, payments: left, balance };
+    }
+
+    // The older notes that used to feed the widget are hidden from the table.
+    const INSTALLMENT_NOTE = /^(remaining installments|final:\s*\d{1,2}\s+[a-z]+\s+\d{4}|payments:\s*\d+\s*,\s*balance:.+)$/i;
+    function hideInstallmentNotes(data) {
         data.categories.forEach(cat => cat.items.forEach(item => {
-            const note = cleanText(item.notes || '');
-            let m;
-            if (/^remaining installments$/i.test(note)) {
-                found = true; item.notes = '';
-            } else if ((m = note.match(/^final:\s*(\d{1,2})\s+([a-z]{3})[a-z]*\s+(\d{4})$/i))) {
-                const mi = MONTHS_SHORT.indexOf(m[2].toLowerCase());
-                if (mi >= 0) {
-                    found = true; item.notes = '';
-                    finalText = `${parseInt(m[1], 10)} ${m[2].charAt(0).toUpperCase()}${m[2].slice(1, 3).toLowerCase()} ${m[3]}`;
-                    finalDate = Date.UTC(+m[3], mi, +m[1]);   // midnight UK time (GMT in winter)
-                }
-            } else if ((m = note.match(/^payments:\s*(\d+)\s*,\s*balance:\s*(.+)$/i))) {
-                found = true; item.notes = '';
-                payments = m[1]; balance = m[2].trim();
-            }
+            if (INSTALLMENT_NOTE.test(cleanText(item.notes || ''))) item.notes = '';
         }));
-        return found && finalDate ? { finalText, finalDate, payments, balance } : null;
     }
 
     function installmentsWidgetHtml(inst) {
-        if (!inst) return '';
         const unit = (cls, label) =>
             `<div class="iw-unit"><span class="iw-num ${cls}">–</span><span class="iw-label">${label}</span></div>`;
         return `
