@@ -628,7 +628,8 @@
         <button id="year-2023-btn" class="year-btn" onclick="filterYear(2023)">2023</button>
         <button id="year-2024-btn" class="year-btn" onclick="filterYear(2024)">2024</button>
         <button id="year-2025-btn" class="year-btn" onclick="filterYear(2025)">2025</button>
-        <button id="year-2026-btn" class="year-btn active" onclick="filterYear(2026)">Current</button>
+        <button id="year-2026-btn" class="year-btn" onclick="filterYear(2026)">2026</button>
+        <button id="year-2027-btn" class="year-btn active" onclick="filterYear(2027)">Current</button>
     </div>
 
     <div id="views-container"></div>
@@ -673,8 +674,8 @@
         iban: "GB78 MONZ 0400 0336 4624 84"
     };
 
-    let activeYear = 2026;
-    const loadedMonthsByYear = { 2023: [], 2024: [], 2025: [], 2026: [] };
+    let activeYear = 2027;
+    const loadedMonthsByYear = { 2023: [], 2024: [], 2025: [], 2026: [], 2027: [] };
 
     const UNIFIED_CATEGORIES = [
         "Cost of Services Provided",
@@ -705,7 +706,8 @@
     // The sheet must be shared as "Anyone with the link → Viewer".
     // If the sheet can't be reached, the page falls back to YYYY/MM_YYYY.js.
     const LIVE_SHEETS = {
-        "12_2026": { id: "1a6jcDYVlkrOv0X-DbrrX5IG6deL7GGcqDicCorhmaUs", gid: 0 }
+        "12_2026": { id: "1a6jcDYVlkrOv0X-DbrrX5IG6deL7GGcqDicCorhmaUs", gid: 0 },
+        "01_2027": { id: "13bZ9UnmfocVLRUb5mpxEl52ESbXSKSyaEppjkGRYjpI", gid: 0 }
     };
 
     function sheetCell(c) {
@@ -1007,7 +1009,7 @@
     async function loadInvoices() {
         const viewsContainer = document.getElementById('views-container');
         const navContainer = document.getElementById('nav-container');
-        const years = [2023, 2024, 2025, 2026];
+        const years = [2023, 2024, 2025, 2026, 2027];
 
         // Request every month at once instead of one after another.
         const months = [];
@@ -1066,7 +1068,7 @@
             navContainer.appendChild(btn);
         }
 
-        filterYear(2026);
+        filterYear(2027);
     }
 
     let html2pdfPromise = null;
@@ -1086,6 +1088,7 @@
         document.getElementById('year-2024-btn').classList.toggle('active', year === 2024);
         document.getElementById('year-2025-btn').classList.toggle('active', year === 2025);
         document.getElementById('year-2026-btn').classList.toggle('active', year === 2026);
+        document.getElementById('year-2027-btn').classList.toggle('active', year === 2027);
 
         const allNavBtns = document.querySelectorAll('.nav-btn');
         allNavBtns.forEach(btn => {
